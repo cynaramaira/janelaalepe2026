@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alepe - O Grande Fliperama do Poder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@400;700&display=swap');
+
+        :root {
+            --jamildo-orange: #f83d03;
+            --jamildo-blue: #024796;
+            --arcade-metal: #1a1a1a;
+            --arcade-screen: #050a12;
+            --led-glow: #ff4d00;
+        }
+
+        body {
+            margin: 0;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+        }
+
+        /* Gabinete do Arcade */
+        #arcade-cabinet {
+            width: 600px;
+            height: 600px;
+            background: linear-gradient(135deg, #222 0%, #111 100%);
+            border: 10px solid #333;
+            border-radius: 20px 20px 0 0;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8), inset 0 0 20px rgba(255,255,255,0.05);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Testeira (Marquee) */
+        #marquee {
+            height: 70px;
+            background: var(--jamildo-blue);
+            border-bottom: 5px solid var(--jamildo-orange);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 30;
+        }
+
+        #marquee img {
+            height: 35px;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.5));
+        }
+
+        /* Tela do Jogo */
+        #screen {
+            flex-grow: 1;
+            background-color: var(--arcade-screen);
+            margin: 10px;
+            border-radius: 8px;
+            border: 4px solid #444;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Scanlines */
+        #screen::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Painel de Resumo (Leaderboard) */
+        #summary-board {
+            background: rgba(0,0,0,0.8);
+            border-bottom: 2px solid #333;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 20;
+        }
+
+        .summary-header {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            color: var(--jamildo-orange);
+            text-align: center;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+        }
+
+        .summary-stats {
+            display: flex;
+            justify-content: space-around;
+            font-size: 9px;
+            text-transform: uppercase;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label { color: #888; margin-bottom: 2px; }
+        .stat-value { font-weight: bold; color: #fff; }
+        .stat-value.win { color: #00ff00; }
+        .stat-value.loss { color: #ff0000; }
+
+        /* Área de Rolagem do Playfield */
+        #playfield-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            position: relative;
+            padding: 10px;
+            scroll-behavior: smooth;
+        }
+
+        #playfield-container::-webkit-scrollbar { width: 6px; }
+        #playfield-container::-webkit-scrollbar-track { background: #111; }
+        #playfield-container::-webkit-scrollbar-thumb { background: var(--jamildo-blue); border-radius: 3px; }
+
+        #playfield {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            padding-top: 10px;
+        }
+
+        .party-slot {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid #222;
+            position: relative;
+            min-height: 80px;
+            border-radius: 4px;
+            display: flex;
+            flex-wrap: wrap;
+            padding: 25px 10px 10px 10px;
+            transition: order 0.5s ease;
+        }
+
+        .party-tag {
+            position: absolute;
+            top: -10px;
+            left: 10px;
+            background: #222;
+            padding: 2px 8px;
+            font-size: 0.65rem;
+            color: var(--jamildo-orange);
+            border: 1px solid #444;
+            font-weight: bold;
+            font-family: 'Press Start 2P', cursive;
+            z-index: 5;
+        }
+
+        /* Fichas (Deputados) */
+        .token {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            position: absolute;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            background-color: #333;
+            background-size: cover;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.5);
+            z-index: 5;
+        }
+
+        .token:hover {
+            transform: scale(2.2);
+            z-index: 100;
+            border-color: var(--jamildo-orange);
+        }
+
+        /* Painel de Controle */
+        #controls {
+            height: 110px;
+            background: #222;
+            border-top: 5px solid #444;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 50px;
+            padding-bottom: 5px;
+        }
+
+        .arcade-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .arcade-button.red { background: #f00; box-shadow: 0 6px 0 #800, 0 10px 15px rgba(0,0,0,0.5); }
+        .arcade-button.blue { background: #00f; box-shadow: 0 6px 0 #008, 0 10px 15px rgba(0,0,0,0.5); }
+
+        .arcade-button:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.5);
+        }
+
+        .btn-label {
+            position: absolute;
+            bottom: -22px;
+            font-size: 9px;
+            width: 120px;
+            text-align: center;
+            color: #aaa;
+            letter-spacing: 1px;
+        }
+
+        /* Tooltip */
+        #tooltip {
+            position: absolute;
+            background: rgba(0,0,0,0.95);
+            border: 2px solid var(--jamildo-orange);
+            padding: 8px;
+            pointer-events: none;
+            display: none;
+            z-index: 200;
+            font-size: 10px;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(248, 61, 3, 0.4);
+        }
+
+        .loading-text {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            color: var(--jamildo-orange);
+            text-align: center;
+            margin-top: 200px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="arcade-cabinet">
+    <div id="marquee">
+        <img src="https://jamildo.com/media/uploads/brancologojamildo_6xe6mA0.png" alt="JAMILDO">
+    </div>
+
+    <div id="screen">
+        <div id="summary-board">
+            <div class="summary-header">RESUMO DA PARTIDA</div>
+            <div class="summary-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Grande Vencedor</span>
+                    <span id="win-party" class="stat-value win">---</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Mais Perdeu</span>
+                    <span id="loss-party" class="stat-value loss">---</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Migrações</span>
+                    <span id="total-moves" class="stat-value">00</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="tooltip"></div>
+        
+        <div id="playfield-container">
+            <div id="playfield"></div>
+            <div id="tokens-layer"></div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="relative">
+            <button id="btn-before" class="arcade-button blue">ANTES</button>
+            <span class="btn-label">Estado Inicial</span>
+        </div>
+        <div class="relative">
+            <button id="btn-after" class="arcade-button red">DEPOIS</button>
+            <span class="btn-label">Pós-Janela</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRXLJz5mMlYVMTKEwxU-VwdJZlijKypuS44ZJaHnUY3eBcSOOZE6qRGSk3xzY7Ved4csaAb0z2nW0Ef/pub?gid=0&single=true&output=csv';
+    
+    let deputies = [];
+    let parties = [];
+    let isJanelaAtiva = false;
+
+    const imageMap = {
+        "Abimael Santos": "fotos_alepe/abimael-santos.jpg",
+        "Adalto Santos": "fotos_alepe/adalto-santos.jpg",
+        "Aglailson Victor": "fotos_alepe/aglailson-victor.jpg",
+        "Álvaro Porto": "fotos_alepe/alvaro-porto.jpg",
+        "Antonio Coelho": "fotos_alepe/antonio-coelho.jpg",
+        "Antonio Moraes": "fotos_alepe/antonio-moraes.png",
+        "Claudiano Martins Filho": "fotos_alepe/claudiano-martins-filho.jpg",
+        "Coronel Alberto Feitosa": "fotos_alepe/coronel-alberto-feitosa.jpg",
+        "Dani Portela": "fotos_alepe/dani-portela.jpg",
+        "Dannilo Godoy": "fotos_alepe/dannilo-godoy.jpg",
+        "Débora Almeida": "fotos_alepe/debora-almeida.png",
+        "Delegada Gleide Ângelo": "fotos_alepe/delegada-gleide-angelo.jpg",
+        "Diogo Moraes": "fotos_alepe/diogo-moraes.png",
+        "Doriel Barros": "fotos_alepe/doriel-barros.jpg",
+        "Edson Vieira": "fotos_alepe/edson-vieira.png",
+        "Eriberto Filho": "fotos_alepe/eriberto-filho.jpg",
+        "Fabrizio Ferraz": "fotos_alepe/fabrizio-ferraz.jpg",
+        "France Hacker": "fotos_alepe/france-hacker.jpg",
+        "Francismar Pontes": "fotos_alepe/francismar-pontes.jpg",
+        "Gilmar Júnior": "fotos_alepe/gilmar-junior.jpg",
+        "Gustavo Gouveia": "fotos_alepe/gustavo-gouveia.jpg",
+        "Henrique Queiroz Filho": "fotos_alepe/henrique-queiroz-filho.jpg",
+        "Izaías Régis": "fotos_alepe/izaias-regis.jpg",
+        "Jarbas Filho": "fotos_alepe/jarbas-filho.png",
+        "Jeferson Timóteo": "fotos_alepe/jeferson-timoteo.jpg",
+        "João de Nadegi": "fotos_alepe/joao-de-nadegi.png",
+        "João Paulo": "fotos_alepe/joao-paulo.png",
+        "João Paulo Costa": "fotos_alepe/joao-paulo-costa.png",
+        "Joãozinho Tenório": "fotos_alepe/joaozinho-tenorio.png",
+        "Joaquim Lira": "fotos_alepe/joaquim-lira.jpg",
+        "Joel da Harpa": "fotos_alepe/joel-da-harpa.jpg",
+        "Junior Matuto": "fotos_alepe/junior-matuto.jpg",
+        "Kaio Maniçoba": "fotos_alepe/kaio-manicoba.jpg",
+        "Luciano Duque": "fotos_alepe/luciano-duque.png",
+        "Mário Ricardo": "fotos_alepe/mario-ricardo.jpg",
+        "Nino de Enoque": "fotos_alepe/nino-de-enoque.jpg",
+        "Pastor Cleiton Collins": "fotos_alepe/pastor-cleiton-collins.jpg",
+        "Pastor Júnior Tércio": "fotos_alepe/pastor-junior-tercio.jpg",
+        "Renato Antunes": "fotos_alepe/renato-antunes.jpg",
+        "Rodrigo Farias": "fotos_alepe/rodrigo-farias.jpg",
+        "Romero Albuquerque": "fotos_alepe/romero.jpg",
+        "Romero Sales Filho": "fotos_alepe/romero-sales-filho.jpg",
+        "Rosa Amorim": "fotos_alepe/rosa-amorim.jpg",
+        "Sileno Guedes": "fotos_alepe/sileno-guedes.png",
+        "Simone Santana": "fotos_alepe/simone-santana.jpg",
+        "Socorro Pimentel": "fotos_alepe/socorro-pimentel.jpg",
+        "Waldemar Borges": "fotos_alepe/waldemar-borges.jpg",
+        "Wanderson Florencio": "fotos_alepe/wanderson-florencio.jpg",
+        "William Brigido": "fotos_alepe/william-brigido.jpg"
+    };
+
+    async function init() {
+        const playfield = document.getElementById('playfield');
+        const loading = document.createElement('div');
+        loading.className = 'loading-text';
+        loading.innerText = 'CARREGANDO...';
+        playfield.appendChild(loading);
+
+        try {
+            const response = await fetch(CSV_URL);
+            const data = await response.text();
+            processCSV(data);
+            loading.remove();
+            renderUI();
+        } catch (e) {
+            loading.innerText = 'ERRO DE CONEXÃO';
+            console.error(e);
+        }
+    }
+
+    function processCSV(text) {
+        const rows = text.split('\n').slice(1);
+        deputies = rows.map((row, i) => {
+            const cols = row.split(',');
+            if (cols.length < 3) return null;
+            return {
+                id: i,
+                nome: cols[0].trim(),
+                antes: cols[1].trim(),
+                depois: cols[2].trim()
+            };
+        }).filter(d => d);
+
+        parties = [...new Set(deputies.flatMap(d => [d.antes, d.depois]))].filter(p => p !== "");
+    }
+
+    function renderUI() {
+        const playfield = document.getElementById('playfield');
+        const tokensLayer = document.getElementById('tokens-layer');
+        
+        parties.forEach(p => {
+            const slot = document.createElement('div');
+            slot.className = 'party-slot';
+            slot.id = `slot-${p}`;
+            slot.innerHTML = `<div class="party-tag">${p} <span id="count-${p}" class="ml-2 opacity-50">0</span></div>`;
+            playfield.appendChild(slot);
+        });
+
+        deputies.forEach(d => {
+            const token = document.createElement('div');
+            token.className = 'token';
+            token.id = `token-${d.id}`;
+            const imagePath = imageMap[d.nome];
+            if (imagePath) {
+                token.style.backgroundImage = `url('${imagePath}')`;
+            } else {
+                token.style.backgroundImage = `url('https://ui-avatars.com/api/?name=${encodeURIComponent(d.nome)}&background=random&color=fff&size=64')`;
+            }
+            
+            token.onmouseover = (e) => {
+                const tt = document.getElementById('tooltip');
+                const screenRect = document.getElementById('screen').getBoundingClientRect();
+                tt.style.display = 'block';
+                tt.style.left = (e.clientX - screenRect.left + 15) + 'px';
+                tt.style.top = (e.clientY - screenRect.top - 20) + 'px';
+                tt.innerHTML = `<strong>${d.nome}</strong><br>${d.antes} ➜ ${d.depois}`;
+            };
+            token.onmouseout = () => document.getElementById('tooltip').style.display = 'none';
+            
+            tokensLayer.appendChild(token);
+        });
+
+        updateGame(false);
+    }
+
+    function updateGame(after) {
+        const counts = {};
+        const partyBalance = {};
+        const container = document.getElementById('playfield-container');
+
+        // Resetar scroll para evitar o bug de posicionamento relativo ao viewport
+        container.scrollTop = 0;
+
+        parties.forEach(p => partyBalance[p] = 0);
+
+        deputies.forEach(d => {
+            partyBalance[d.antes]--;
+            partyBalance[d.depois]++;
+        });
+
+        // Primeiro, atualizamos as ordens e visibilidade dos slots
+        // Isso precisa acontecer antes do cálculo de posição para que o DOM se reorganize
+        deputies.forEach(d => {
+            const currentParty = after ? d.depois : d.antes;
+            if (!counts[currentParty]) counts[currentParty] = 0;
+            counts[currentParty]++;
+        });
+
+        parties.forEach(p => {
+            const countEl = document.getElementById(`count-${p}`);
+            const slotEl = document.getElementById(`slot-${p}`);
+            const currentCount = counts[p] || 0;
+            countEl.innerText = currentCount;
+            slotEl.style.order = -currentCount;
+            slotEl.style.display = currentCount === 0 ? 'none' : 'flex';
+        });
+
+        // Pequeno atraso para garantir que o browser aplicou o 'order' e 'display'
+        requestAnimationFrame(() => {
+            const runningCounts = {};
+            const scrollRect = container.getBoundingClientRect();
+
+            deputies.forEach(d => {
+                const currentParty = after ? d.depois : d.antes;
+                const slot = document.getElementById(`slot-${currentParty}`);
+                const token = document.getElementById(`token-${d.id}`);
+
+                if (!runningCounts[currentParty]) runningCounts[currentParty] = 0;
+                
+                const rect = slot.getBoundingClientRect();
+
+                const col = runningCounts[currentParty] % 12;
+                const row = Math.floor(runningCounts[currentParty] / 12);
+                
+                // Cálculo fixo: Posição do slot em relação ao contêiner + scrollTop atual (que resetamos para 0)
+                const x = (rect.left - scrollRect.left) + 10 + (col * 36);
+                const y = (rect.top - scrollRect.top) + container.scrollTop + 30 + (row * 36);
+
+                token.style.left = `${x}px`;
+                token.style.top = `${y}px`;
+
+                runningCounts[currentParty]++;
+            });
+        });
+
+        updateSummary(partyBalance);
+    }
+
+    function updateSummary(balance) {
+        let winner = { name: '---', val: -Infinity };
+        let loser = { name: '---', val: Infinity };
+        let moves = 0;
+
+        Object.entries(balance).forEach(([name, val]) => {
+            if (val > winner.val) winner = { name, val };
+            if (val < loser.val) loser = { name, val };
+        });
+
+        deputies.forEach(d => {
+            if (d.antes !== d.depois) moves++;
+        });
+
+        document.getElementById('win-party').innerText = winner.val > 0 ? `${winner.name} (+${winner.val})` : "---";
+        document.getElementById('loss-party').innerText = loser.val < 0 ? `${loser.name} (${loser.val})` : "---";
+        document.getElementById('total-moves').innerText = moves.toString().padStart(2, '0');
+    }
+
+    document.getElementById('btn-after').onclick = () => {
+        isJanelaAtiva = true;
+        updateGame(true);
+    };
+
+    document.getElementById('btn-before').onclick = () => {
+        isJanelaAtiva = false;
+        updateGame(false);
+    };
+
+    window.onload = init;
+</script>
+
+</body>
+</html>
